@@ -117,3 +117,9 @@ frontend → Netlify (`netlify.toml`, publishes `frontend/` as a static site).
   forgot-password emails will fail to send.
 - The Compete-mode quiz-taking UI is functional but intentionally minimal (no rich media,
   question types are single-choice only).
+
+## Contributing
+
+Pull requests are welcome. Issues labelled [good first issue](https://github.com/rajak73/quiz-app/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) touch a few files and
+say where to start and how to test; [help wanted](https://github.com/rajak73/quiz-app/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) issues are bigger and come with a
+suggested approach. Comment on one to claim it, then follow [CONTRIBUTING.md](CONTRIBUTING.md). Found a bug or have an idea? Open an issue.
