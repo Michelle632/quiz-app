@@ -1,0 +1,22 @@
+{
+  "name": "Quiz World",
+  "dockerComposeFile": "compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "shutdownAction": "stopCompose",
+  "containerEnv": {
+    // The in-memory MongoDB of the tests has Ubuntu builds for both x64 and arm64.
+    "MONGOMS_DISTRO": "ubuntu-22.04"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [5500, 5001],
+  "portsAttributes": {
+    "5500": { "label": "Frontend", "onAutoForward": "openBrowser" },
+    "5001": { "label": "API", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["mongodb.mongodb-vscode"]
+    }
+  }
+}
