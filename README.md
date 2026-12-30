@@ -47,6 +47,14 @@ e2e/         Playwright end-to-end tests that drive the real app in a browser
 
 ## Running locally
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/rajak73/quiz-app?quickstart=1)
+
+The quickest start is the dev container. Open the repo in GitHub Codespaces (button above), or in VS Code with **Dev Containers: Reopen in Container**. It has Node 22, Python 3 and MongoDB 7. It installs the backend dependencies and writes `backend/.env` with a fresh `JWT_SECRET`. Then start the backend and the frontend as in steps 1 and 2 below (skip `cp` and `npm install`).
+
+Open the frontend from VS Code (desktop), which forwards port 5500 to `localhost`. In a browser-only Codespace the page isn't on `localhost`, so `frontend/js/config.js` would send its API calls to the production API.
+
+To set it up on your own machine instead:
+
 You need: Node.js, a local MongoDB (or an Atlas connection string), and Python 3 (just for a
 throwaway static file server — nothing else uses it).
 
