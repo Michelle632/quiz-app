@@ -211,6 +211,47 @@ describe('Quiz Integration Tests', () => {
       expect(res.body.score).toBe(2);
     });
 
+    it('should score a submit that arrives just after the end time', async () => {
+      // The page submits when its timer reaches zero, so the request lands a moment after endTime.
+      await request(app).post(`/api/tests/${groupTestId}/join`).set('Cookie', participantCookie).send({ secretCode: groupSecretCode });
+      await request(app).post(`/api/tests/${groupTestId}/start`).set('Cookie', creatorCookie);
+      await Test.updateOne({ _id: groupTestId }, { endTime: new Date(Date.now() - 5000) });
+
+      const res = await request(app)
+        .post(`/api/tests/${groupTestId}/submit`)
+        .set('Cookie', participantCookie)
+        .send({ answers: [{ questionIndex: 0, selectedOption: 1 }, { questionIndex: 1, selectedOption: 2 }] });
+
+      expect(res.status).toBe(200);
+      expect(res.body.score).toBe(2);
+    });
+
+    it('should refuse a submit once the grace window has passed, keeping the real end time', async () => {
+      await request(app).post(`/api/tests/${groupTestId}/join`).set('Cookie', participantCookie).send({ secretCode: groupSecretCode });
+      await request(app).post(`/api/tests/${groupTestId}/start`).set('Cookie', creatorCookie);
+      const endTime = new Date(Date.now() - 60000);
+      await Test.updateOne({ _id: groupTestId }, { endTime });
+
+      const res = await request(app)
+        .post(`/api/tests/${groupTestId}/submit`)
+        .set('Cookie', participantCookie)
+        .send({ answers: [{ questionIndex: 0, selectedOption: 1 }] });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toBe('Test has ended');
+      const dbTest = await Test.findById(groupTestId);
+      expect(dbTest.status).toBe('completed');
+      expect(dbTest.endTime.getTime()).toBe(endTime.getTime());
+    });
+
+    it('should send the server time with the test so the page can count down on it', async () => {
+      await request(app).post(`/api/tests/${groupTestId}/join`).set('Cookie', participantCookie).send({ secretCode: groupSecretCode });
+      const res = await request(app).get(`/api/tests/${groupTestId}`).set('Cookie', participantCookie);
+
+      expect(res.status).toBe(200);
+      expect(Math.abs(new Date(res.body.serverTime).getTime() - Date.now())).toBeLessThan(10000);
+    });
+
     it('should not let a repeated questionIndex inflate the score', async () => {
       await request(app).post(`/api/tests/${groupTestId}/join`).set('Cookie', participantCookie).send({ secretCode: groupSecretCode });
       await request(app).post(`/api/tests/${groupTestId}/start`).set('Cookie', creatorCookie);

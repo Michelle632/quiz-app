@@ -3062,7 +3062,7 @@ async function viewTestDetails(testId) {
 // ============================================
 // COMPETE MODE: QUIZ-TAKING FLOW
 // ============================================
-let competeQuizState = null; // { testId, questions, answers, currentIndex, timerInterval }
+let competeQuizState = null; // { testId, questions, answers, currentIndex, timerInterval, endTime, clockOffset }
 
 function stopCompeteTimer() {
     if (competeQuizState && competeQuizState.timerInterval) {
@@ -3071,12 +3071,16 @@ function stopCompeteTimer() {
     }
 }
 
-function startCompeteTimer(endTime) {
+// Milliseconds left, measured on the server's clock (clockOffset = server time - device time).
+function competeTimeLeft() {
+    return new Date(competeQuizState.endTime).getTime() - (Date.now() + competeQuizState.clockOffset);
+}
+
+function startCompeteTimer() {
     const timerEl = document.getElementById('compete-quiz-timer');
-    const end = new Date(endTime).getTime();
 
     const tick = () => {
-        const remainingMs = end - Date.now();
+        const remainingMs = competeTimeLeft();
         if (remainingMs <= 0) {
             timerEl.textContent = '00:00';
             stopCompeteTimer();
@@ -3113,13 +3117,15 @@ async function startCompeteQuiz(testId) {
             questions: test.questions,
             answers: new Array(test.questions.length).fill(null),
             currentIndex: 0,
-            timerInterval: null
+            timerInterval: null,
+            endTime: test.endTime,
+            clockOffset: result.serverTime ? new Date(result.serverTime).getTime() - Date.now() : 0
         };
 
         document.getElementById('compete-quiz-title').textContent = test.title;
         renderCompeteQuestion();
         openModal('compete-quiz-modal');
-        startCompeteTimer(test.endTime);
+        startCompeteTimer();
     } catch (error) {
         console.error('Start compete quiz error:', error);
         showToast('Failed to start quiz', 'error');
@@ -3202,7 +3208,8 @@ function exitCompeteQuiz() {
 }
 
 async function submitCompeteQuiz() {
-    if (!competeQuizState) return;
+    if (!competeQuizState || competeQuizState.submitting) return;
+    competeQuizState.submitting = true;
     stopCompeteTimer();
 
     const { testId, questions, answers } = competeQuizState;
@@ -3212,20 +3219,33 @@ async function submitCompeteQuiz() {
         timeTaken: 0
     }));
 
+    let result;
     try {
-        const result = await window.testApi.submitAnswer(testId, payload);
-        closeModal('compete-quiz-modal');
-        competeQuizState = null;
-
-        if (result.success) {
-            showToast(`Submitted! Score: ${result.score}/${result.totalQuestions}`);
-            showCompeteResults(testId);
-        } else {
-            showToast(result.message || 'Failed to submit answers', 'error');
-        }
+        result = await window.testApi.submitAnswer(testId, payload);
     } catch (error) {
         console.error('Submit compete quiz error:', error);
-        showToast('Failed to submit answers', 'error');
+        result = { success: false };
+    }
+
+    // Drop the answers only once the server has them or will never take them. After a network or
+    // server error they stay, so pressing Submit again can still save the attempt.
+    const settled = result.success || /already submitted|has ended/i.test(result.message || '');
+    if (!settled) {
+        showToast('Could not submit. Your answers are kept: press Submit to try again.', 'error');
+        if (competeQuizState) {
+            competeQuizState.submitting = false;
+            if (competeTimeLeft() > 0) startCompeteTimer();
+        }
+        return;
+    }
+
+    closeModal('compete-quiz-modal');
+    competeQuizState = null;
+    if (result.success) {
+        showToast(`Submitted! Score: ${result.score}/${result.totalQuestions}`);
+        showCompeteResults(testId);
+    } else {
+        showToast(result.message, 'error');
     }
 }
 
