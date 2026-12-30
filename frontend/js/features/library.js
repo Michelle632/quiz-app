@@ -198,9 +198,9 @@
             });
         }
 
- function handleFileUpload(file) {
+ async function handleFileUpload(file) {
             if (!file) return;
-            if (typeof XLSX === 'undefined') { alert('File parsing library not loaded. Please check your internet connection and try again.'); return; }
+            try { await loadLib('xlsx'); } catch { alert('File parsing library not loaded. Please check your internet connection and try again.'); return; }
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
@@ -265,6 +265,18 @@
             localStorage.setItem('savedFilesBySubject', JSON.stringify(filesBySubject));
             localStorage.setItem(`activeFile_${activeSubject}`, name);
             allQuestionsData = data; updateUIAfterDataLoad(name); updateDashboard(); alert(`File "${name}" has been loaded and saved for "${activeSubject}".`);
+        }
+
+ // The demo is the downloadable sample sheet, read by the same parser as an upload.
+ async function loadDemoQuestions() {
+            const subject = 'Demo GK'; const subjects = getSubjects();
+            if (!subjects.includes(subject)) saveSubjects([...subjects, subject]);
+            localStorage.setItem('activeSubject', subject); loadSubjects();
+            try {
+                const res = await fetch('samples/sample-questions.csv');
+                if (!res.ok) throw new Error(res.statusText);
+                await handleFileUpload(new File([await res.text()], 'sample-questions.csv'));
+            } catch { alert('Could not load the demo questions. Please check your internet connection and try again.'); }
         }
 
  function toggleLibrarySelection(div) {
@@ -388,6 +400,7 @@ window.showLibraryPopup = showLibraryPopup;
 window.addLibraryEventListeners = addLibraryEventListeners;
 window.handleFileUpload = handleFileUpload;
 window.saveAndLoadFile = saveAndLoadFile;
+window.loadDemoQuestions = loadDemoQuestions;
 window.toggleLibrarySelection = toggleLibrarySelection;
 window.enterLibrarySelectionMode = enterLibrarySelectionMode;
 window.exitLibrarySelectionMode = exitLibrarySelectionMode;
