@@ -10,6 +10,7 @@
 //     'completed' without saving)
 const mongoose = require('mongoose');
 const Test = require('../models/Test');
+const { isPastSubmitWindow } = require('../utils/testClock');
 
 // A fresh object each call: Mongoose casts query filters in place.
 function publicFilter(extra = {}) {
@@ -22,8 +23,7 @@ function publicFilter(extra = {}) {
 }
 
 function effectiveStatus(test, now = new Date()) {
-    if (test.status === 'active' && test.endTime && test.endTime <= now) return 'completed';
-    return test.status;
+    return isPastSubmitWindow(test, now) ? 'completed' : test.status;
 }
 
 function getPagination(query) {
