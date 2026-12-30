@@ -4,31 +4,39 @@ const nodemailer = require('nodemailer');
 // ============================================
 // 1. CREATE TRANSPORT
 // ============================================
-const transporter = nodemailer.createTransport({
-    service: 'gmail',
-    host: 'smtp.gmail.com',
-    port: 587,
-    secure: false, 
-    auth: {
-        // ✅ FIXED: Use the variable names from your .env file
-        user: process.env.EMAIL_USER, 
-        pass: process.env.EMAIL_PASS 
-    },
-    tls: {
-        rejectUnauthorized: false 
-    },
-    debug: true, 
-    logger: true 
-});
+// `service: 'gmail'` sets Gmail's host, port and TLS. The server certificate is checked, so
+// nobody between us and Gmail can read the app password.
+// EMAIL_DEBUG=true logs the whole SMTP conversation, recipients included: local debugging only.
+const transportOptions = (env = process.env) => {
+    const debug = env.EMAIL_DEBUG === 'true';
+    return {
+        service: 'gmail',
+        auth: { user: env.EMAIL_USER, pass: env.EMAIL_PASS },
+        debug,
+        logger: debug,
+    };
+};
 
-// Verify connection configuration on startup
-transporter.verify(function (error, success) {
-    if (error) {
-        console.log('❌ Email Server Connection Error:', error);
+const transporter = nodemailer.createTransport(transportOptions());
+
+// Check the login once at startup, so a wrong app password shows up in the logs straight away.
+if (process.env.NODE_ENV !== 'test') {
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+        transporter.verify((error) => {
+            if (error) {
+                console.log('❌ Email Server Connection Error:', error.message);
+            } else {
+                console.log('✅ Email Server is ready to take our messages');
+            }
+        });
     } else {
-        console.log('✅ Email Server is ready to take our messages');
+        console.log('ℹ️  EMAIL_USER / EMAIL_PASS not set: password-reset emails will fail.');
     }
-});
+}
+
+// User-supplied text (the account name) goes into the email's HTML, so escape it.
+const escapeHtml = (value) =>
+    String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // ============================================
 // EMAIL TEMPLATES
@@ -63,7 +71,7 @@ const sendPasswordResetEmail = async (email, name, otp) => {
                         <div class="header">
                             <h1 style="color: #ff5f6d;">🔑 Password Reset</h1>
                         </div>
-                        <p>Hello <strong>${name}</strong>,</p>
+                        <p>Hello <strong>${escapeHtml(name)}</strong>,</p>
                         <div class="otp-box" style="background: linear-gradient(135deg, #ff5f6d, #ffc371);">
                             <p class="otp-code">${otp}</p>
                         </div>
@@ -82,4 +90,4 @@ const sendPasswordResetEmail = async (email, name, otp) => {
     }
 };
 
-module.exports = { sendPasswordResetEmail };
+module.exports = { sendPasswordResetEmail, transportOptions, escapeHtml };
