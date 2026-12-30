@@ -53,11 +53,11 @@ throwaway static file server — nothing else uses it).
 1. **Backend**
    ```bash
    cd backend
-   cp .env.example .env   # fill in MONGODB_URI, JWT_SECRET, FRONTEND_URL, etc.
+   cp .env.example .env   # local defaults; change JWT_SECRET, add Google/email keys if you need them
    npm install
    npm run dev             # or: node server.js
    ```
-   Runs on `http://localhost:5001` by default (see `PORT` in `.env`).
+   Runs on `http://localhost:5001` (see `PORT` in `.env`) against the local MongoDB in `MONGODB_URI`.
 
 2. **Frontend** (separate terminal)
    ```bash
@@ -65,10 +65,10 @@ throwaway static file server — nothing else uses it).
    python3 -m http.server 5500
    ```
    Open `http://localhost:5500/login.html`. `frontend/js/config.js` auto-points API calls at
-   `localhost:5001` when the page itself is served from `localhost`.
+   `localhost:5001` when the page itself is served from `localhost` or `127.0.0.1`.
 
-   Port 5500 isn't arbitrary — it's one of the origins already allowed in `backend/server.js`'s
-   CORS list alongside `localhost:3000`/`5000`. Serving from a different port will hit CORS
+   Port 5500 isn't arbitrary — it's one of the origins already allowed in
+   `backend/config/allowedOrigins.js` alongside `localhost:3000`/`5000`. Serving from a different port will hit CORS
    errors unless you add it there too.
 
 ## Testing
@@ -79,7 +79,9 @@ throwaway static file server — nothing else uses it).
   - `npm run test:integration` — HTTP tests with Supertest against an in-memory MongoDB
     (`mongodb-memory-server` downloads a MongoDB binary on first run, so it needs internet
     access once).
-  Both run in CI on every push/PR via `.github/workflows/ci.yml`.
+  Both run in CI on every push/PR via `.github/workflows/ci.yml`. Locally they need
+  `backend/.env` (the copy of `.env.example` is enough), because `server.js` refuses to load
+  without `MONGODB_URI`, `JWT_SECRET` and `FRONTEND_URL`.
 - **End-to-end tests**: `cd e2e && npm install && npx playwright install chromium && npm test`
   — drives signup/login, the Study/Compete mode switcher, and the full Compete-mode lifecycle
   in a real Chromium browser against your local backend + MongoDB. See `e2e/README.md`.

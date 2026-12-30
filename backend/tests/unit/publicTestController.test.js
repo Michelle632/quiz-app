@@ -40,6 +40,8 @@ describe('effectiveStatus', () => {
     expect(_effectiveStatus({ status: 'active', endTime: new Date('2026-12-13T00:00:00Z') }, now)).toBe('completed');
     expect(_effectiveStatus({ status: 'active', endTime: new Date('2026-12-15T00:00:00Z') }, now)).toBe('active');
     expect(_effectiveStatus({ status: 'waiting' }, now)).toBe('waiting');
+    // Late submits are still taken for a short window after endTime, so answers stay hidden until it passes.
+    expect(_effectiveStatus({ status: 'active', endTime: new Date('2026-12-13T23:59:50Z') }, now)).toBe('active');
   });
 });
 

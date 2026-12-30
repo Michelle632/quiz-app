@@ -1,12 +1,13 @@
 const Test = require('../models/Test');
 const validator = require('validator');
 const { scoreAnswers } = require('../utils/scoring');
+const { isPastSubmitWindow } = require('../utils/testClock');
 
-// If an active test's time is up, flip it to completed so stale tests
-// can't keep accepting answers or show as "active" forever.
+// Once an active test's submit window has passed, flip it to completed so stale tests can't keep
+// accepting answers or show as "active" forever. The real endTime stays; endTest() would move it to now.
 async function autoExpireIfNeeded(test) {
-    if (test.status === 'active' && test.endTime && test.endTime <= new Date()) {
-        test.endTest();
+    if (isPastSubmitWindow(test)) {
+        test.status = 'completed';
         await test.save();
     }
 }
@@ -267,6 +268,8 @@ exports.getTest = async (req, res) => {
         
         res.json({
             success: true,
+            // Lets the page count down with the server's clock rather than the device's.
+            serverTime: new Date(),
             test: {
                 id: test._id,
                 title: test.title,
